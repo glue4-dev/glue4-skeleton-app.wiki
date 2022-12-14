@@ -1,5 +1,3 @@
-# Glue4 Docs
-
 ## Requirements
 
 Glue4 requires relatively recent versions of the Node and React+Redux tool chains:
