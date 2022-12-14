@@ -40,6 +40,8 @@ And then run your project with:
 
 This will start the Glue4 development server locally together with the React compiler.
 
+You can now visit [`http://localhost:3000`](http://localhost:3000) to see your Glue4 app running 🙌!
+
 ## Components
 
 ### `Provider` (required)
@@ -149,6 +151,8 @@ This component wraps the OAuth provider's login and loading state. Unless you ne
 **Example Usage:**
 
 ```tsx
+// src/App.tsx
+
 import { AuthManager } from "./components/Auth/AuthManager";
 
 function App() {
