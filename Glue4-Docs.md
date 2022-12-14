@@ -4,7 +4,7 @@
 
 Glue4 requires relatively recent versions of the Node and React+Redux tool chains:
 
-```json
+```
 { "engine": "node" }: "^18.0.0"
 "react":              "^18.0.0"
 "react-dom":          "^18.0.0"
