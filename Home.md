@@ -1,5 +1,7 @@
 # Glue4 Docs
 
+<img src="https://user-images.githubusercontent.com/10435378/209341063-c3f968c1-4b48-412b-88c0-c52047a5751a.png" data-canonical-src="https://user-images.githubusercontent.com/10435378/209341063-c3f968c1-4b48-412b-88c0-c52047a5751a.png" width="128" height="128" />
+
 ## Introduction
 
 We love building full-stack applications, but setting up state persistence to the backend, user authentication and data access permissions is always a hassle that takes away valuable feature development time. 
