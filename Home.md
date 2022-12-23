@@ -1,106 +1,26 @@
 # Glue4 Docs
 
-## Requirements
+## Introduction
 
-Glue4 requires relatively recent versions of the Node and React+Redux tool chains:
+We love building full-stack applications, but setting up state persistence to the backend, user authentication and data access permissions is always a hassle that takes away valuable feature development time. 
 
-```
-{ "engine": "node" }: "^18.0.0"
-"react":              "^18.0.0"
-"react-dom":          "^18.0.0"
-"react-redux":         "^8.0.0"
-"@reduxjs/toolkit":    "^1.9.0"
-```
+With Glue4, we provide an out-of-the-box solution that you can hook up with your frontend state management framework that will automatically take care of persisting and fetching your users’ state, as well as providing authentication and authorization.
 
-Glue4 _may_ work with lower versions of the listed dependencies, but it is not guaranteed and untested.
+Glue4 allows you to develop your application as if it were a purely offline application where all state is available locally and in-memory.
 
-## Getting started
+## Code Example
 
-The recommended way is to clone the [Glue4 skeleton app repo](https://github.com/glue4-dev/glue4-skeleton-app). However, if you find you'd like to add Glue4 to an existing application or you'd like to start from scratch, you can use the following commands:
-
-```bash
-# Install Glue4 as a dependency
-> npm i @glue4/redux @glue4/server
-# Initialize Glue4 project
-> npx @glue4/redux init
-```
-
-Add this to your `package.json`'s `scripts` section:
-
-```json
-"dev": "concurrently --kill-others \"npm run start\" \"npx @glue4/server\"",
-"@glue4/reset": "rm ./.glue4/globalstore.json",
-```
-
-And then run your project with:
-
-```bash
-> npm run dev
-```
-
-This will start the Glue4 development server locally together with the React compiler.
-
-You can now visit [`http://localhost:3000`](http://localhost:3000) to see your Glue4 app running 🙌!
-
-## Components
-
-### `Provider` (required)
-
-Glue4's `<Provider>` component wraps the Redux `<Provider>` and is used as a direct replacement. Additionally, it wraps the OAuth provider and manages the user's auth session to ensure that syncing of client data with the backend happens whenever a user is authenticated.
-
-**Example usage:**
+This is an example of how to use Glue4 as a Redux replacement. Usually the code would be split into several files, joined here for simplicity reasons: 
 
 ```tsx
-// src/index.ts
-
-import { Provider } from "@glue4/redux";
-import { store } from "./store/store";
-
-// ...
-
-root.render(
-  <Provider store={store}>
-    <App />
-  </Provider>
-);
-```
-
-### `configureStore` (required)
-
-Glue4's `configureStore` wraps Redux's `configureStore` and is used as a direct replacement. It ensures that the state slices utilizing the sync functionality are picked up by the internal Glue4 sync manager. It doesn't modify any native Redux behavior, so it may be used with regular reducers as well as sync reducers.
-
-**Example usage:**
-
-```tsx
-// src/store/store.ts
-
-import { configureStore } from "@glue4/redux";
-import counterReducer from "../features/counter/counterSlice";
-
-export const store = configureStore({
-  reducer: {
-    counter: counterReducer,
-  },
-});
-```
-
-### `createSyncSlice`
-
-Glue's `createSyncSlice` is an alternative to Redux Toolkit's `createSlice`. It accepts the same parameters and the result has the same shape, but ensures that the contents of this state slice are synced to the server and pulled from the server when the app is loaded. Sync slice states can have any shape, from primitives like strings or number to complex objects or arrays, as long as they are serializable.
-
-_Important: The name given to the slice must match the property name for that reducer in `configureStore`_
-
-**Example usage:**
-
-```tsx
-// src/features/counter/counterSlice.ts
-
-import { createSyncSlice } from "@glue4/redux";
+// Using Glue4
+import { configureStore, createSyncSlice, Provider } from "@glue4/redux/dist";
 import { PayloadAction } from "@reduxjs/toolkit";
+import { ExampleCounter } from "./components/Counter/ExampleCounter";
 
 const initialState: number = 0;
 
-export const counterSlice = createSyncSlice({
+const counterSlice = createSyncSlice({
   name: "counter",
   initialState,
   reducers: {
@@ -113,79 +33,40 @@ export const counterSlice = createSyncSlice({
   },
 });
 
-export const { reset, increment } = counterSlice.actions;
+const store = configureStore({
+  reducer: {
+    counter: counterSlice.reducer,
+  },
+});
 
-export default counterSlice.reducer;
-```
-
-### `useSelectorWithSync`
-
-The `useSelectorWithSync` exposes an array of 2 items, where the first item provides access to the state and the second item exposes the current sync status and any error messages. It may be used as a replacement for `useSelector`.
-
-**Example Usage:**
-
-```tsx
-const [state, syncProps] = useSelectorWithSync(() => state.counter);
-```
-
-`syncProps` contains the following properties:
-
-- `syncProps.ready` - (boolean) `true` when the initial state sync after app loading has completed successfully.
-- `syncProps.pullStatus` - (string: `"loading"|"error"|"success"`) provides details on the latest sync attempt pulling state from the server
-- `syncProps.pullError` - (Error | null) if a pull has failed, this will contain the error message. It is reset on a successful pull.
-- `syncProps.pushStatus` - (string: `"loading"|"error"|"success"`) provides details on the latest sync attempt pushing state from the client to the server
-- `syncProps.pushError` - (Error | null) if a push has failed, this will contain the error message. It is reset on a successful push.
-
-## Authentication
-
-Authentication is built into Glue4 with Auth0. In the future we will decouple the OAuth provider and allow using custom providers, however at the moment that is not supported.
-
-Glue4 requires a valid access token from the Auth provider in order to persist the state, so Glue4 functionalities will _require_ user authentication (i.e. your users will have to sign up or login to use features of your app powered by Glue4).
-
-Auth is implemented by wrapping your application components that require Glue4 functionality with the `<AuthManager>` component.
-
-### `AuthManager`
-
-This component wraps the OAuth provider's login and loading state. Unless you need to handle specific edge cases and display error messages, it is unnecessary to modify this file. Put the AuthManager at the top level of your application to wrap all of the functionality, or alternatively only require `AuthManager` in routes which require authentication.
-
-**Example Usage:**
-
-```tsx
-// src/App.tsx
-
-import { AuthManager } from "./components/Auth/AuthManager";
-
-function App() {
+export const AppGlue4 = () => {
   return (
-    <AuthManager>
-      {/* Your application's components go here.
-        They render if the user is authenticated.
-      */}
-    </AuthManager>
+    <Provider store={store}>
+      <ExampleCounter />
+    </Provider>
   );
-}
+};
+
 ```
 
-### `LoginRequired`
+## Docs Structure
 
-User customizable component for how the "login prompt" looks like. Note that this is not the _login screen_ (that is hosted on Auth0 and not customizable at the moment), but rather what the application will display if a login is required and the user is unauthenticated.
+### [[1.) How it works]]
 
-### `LoadingState`
+Start here if you want to understand the core concepts and philosophy behind Glue4.
 
-A placeholder implementation for the global loading state of the application. The user is encouraged to override the default implementation with their own loading state.
+### [[2.) Getting Started]]
 
-## System Behavior
+This will walk you through getting setup with Glue4 in a matter of minutes. 
 
-### Initializing
+### [[3.) Component API Reference]]
 
-Glue4 will initiate a pull from the server to hydrate the local state as soon as the app has started up and a valid user session exists. It uses the Auth0 access token to authenticate the user, which is cached locally to speed up initial state hydration without having to wait on Auth0's session.
+Get an in-depth explanation of how each of the Glue4 components work and how to configure them.
 
-As soon as the initial pull has been completed, the `ready` property accessed `useSelectorWithSync` will be true and any state slice that was configured via the `createSyncSlice` will be overridden with the server state.
+### [[4.) FAQ]]
 
-### Updating State
+Glue4 is still in the very early beta, there is a lot functionality that still needs to be implemented and use cases that aren't completely specced out. Take a look at our FAQ for common concerns and security related insights. 
 
-Whenever your local redux store is updated, any state slices that were created with `createSyncSlice` will be synced to the server. The server will take care of persisting the changes. State is versioned, so that if two competing clients who have the same user logged in do not risk overriding each other. Instead, one write will be blocked.
+### [[5.) Roadmap]]
 
-### Pulling State
-
-State from the server is continuously back synced to the client, so that different clients with the same logged in user do not diverge. State is versioned and hashed - versions guarantee that the clients override their local state if they fall behind the server state, while hashes reduce the amount of data transferred between client and server.
+This is just the beginning, there are exciting times ahead! Have a look at our roadmap to see what you can expect from Glue4 in the future! 
